@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/python3
 # -*- coding: utf-8 -*-
 """Gather Sonic Facts"""
 # Copyright: Contributors to the Ansible project
@@ -137,7 +137,9 @@ class Interfaces(FactsBase):
             else:
                 intfOut["lineprotocol"] = "unknown"
         self.facts.setdefault("info", {"macs": []})
-        self.facts["info"]["macs"].append(self.getMac())
+        mac = self.getMac()
+        if mac:
+            self.facts["info"]["macs"].append(mac)
         self.parsePorts()
         self.parsePortChannel()
         self.parseVlans()
@@ -178,8 +180,10 @@ class Interfaces(FactsBase):
     def getMac(self):
         """Get Mac from running config"""
         mac = None
-        for _host, hostmetadata in self.responses[1]["DEVICE_METADATA"].items():
-            mac = hostmetadata["mac"]
+        # DEVICE_METADATA can hold non-host entries without a mac
+        # (e.g. Cisco 8000 "intf_translate"); skip them, keep the host mac.
+        for _host, hostmetadata in self.responses[1].get("DEVICE_METADATA", {}).items():
+            mac = hostmetadata.get("mac", mac)
         return mac
 
     def parsePorts(self):
